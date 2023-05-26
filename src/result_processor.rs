@@ -8,15 +8,15 @@ use crate::report_builder::ReportBuilder;
 #[derive(Debug, Serialize, Deserialize)]
 struct TimeStamps {
     sent_time: f64,
-    real_sent_time: f64,
+    pub_time: f64,
     recv_time: f64,
 }
 #[derive(Debug, Serialize, Deserialize)]
 struct TestResult {
     timestamps: Vec<TimeStamps>,
-    payloadlen: u32,
+    // payloadlen: u32,
     timedout: bool,
-    no_rx: u32,
+    not_recieved: u32,
 }
 #[derive(Debug, Serialize, Deserialize)]
 struct ComputedResult {
@@ -34,6 +34,9 @@ struct TestData {
     qos: u32,
     usleep: u32,
     result: TestResult,
+    avg_pub_rec_diff: f64,
+    avg_sent_pub_diff: f64,
+    avg_sent_rec_diff: f64,
 }
 
 pub fn process_test_results(path: String, r_builder: &mut ReportBuilder) {
@@ -71,18 +74,19 @@ pub fn process_test_results(path: String, r_builder: &mut ReportBuilder) {
         let commit_hash = re.captures(path).unwrap()[2].to_string();
         let data = fs::read_to_string(path).expect("Unable to read file");
         let test_results: Vec<TestData> = serde_json::from_str(&data).expect("Unable to parse");
-        let mut computed_result: Vec<ComputedResult> = vec![];
+        // let mut computed_result: Vec<ComputedResult> = vec![];
         println!("{}", commit_hash);
         for test_r in test_results {
             let qos = test_r.qos;
             let name = test_r.name.clone() + " qos " + &qos.to_string();
+/*
             let mut avg_rtt: f64 = 0.0;
             let mut avg_real_rtt: f64 = 0.0;
             let mut avg_sent_diff: f64 = 0.0;
             for tstamp in test_r.result.timestamps {
                 avg_rtt += (tstamp.recv_time - tstamp.sent_time) as f64;
-                avg_real_rtt += (tstamp.recv_time - tstamp.real_sent_time) as f64;
-                avg_sent_diff += (tstamp.real_sent_time - tstamp.sent_time) as f64;
+                avg_real_rtt += (tstamp.recv_time - tstamp.pub_time) as f64;
+                avg_sent_diff += (tstamp.pub_time - tstamp.sent_time) as f64;
             }
             avg_rtt /= f64::from(test_r.count - test_r.result.no_rx);
             avg_real_rtt /= f64::from(test_r.count - test_r.result.no_rx);
@@ -94,13 +98,17 @@ pub fn process_test_results(path: String, r_builder: &mut ReportBuilder) {
                 qos,
                 name: name.clone(),
             };
-            computed_result.push(comp);
+    avg_pub_rec_diff: f64,
+    avg_sent_pub_diff: f64,
+    avg_sent_rec_diff: f64,
+*/            
+            // computed_result.push(comp);
             r_builder.add_point(
                 name.clone(),
                 commit_hash.clone(),
-                avg_rtt,
-                avg_real_rtt,
-                avg_sent_diff,
+                test_r.avg_sent_rec_diff,
+                test_r.avg_pub_rec_diff,
+                test_r.avg_sent_pub_diff,
                 qos,
             )
         }

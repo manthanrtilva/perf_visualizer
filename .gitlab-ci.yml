@@ -7,3 +7,6 @@ deploy:
   stage: deploy
   script:
     - echo "Nothing do"
+  artifacts:
+    paths:
+      - public

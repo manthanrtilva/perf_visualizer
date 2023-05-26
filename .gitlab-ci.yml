@@ -1,2 +1,9 @@
 # The Docker image that will be used to build your app
 image: alpine:latest
+stages:
+  - deploy
+
+deploy:
+  stage: deploy
+  script:
+    - echo "Nothing do"

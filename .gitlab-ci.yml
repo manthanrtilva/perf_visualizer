@@ -3,7 +3,7 @@ image: alpine:latest
 stages:
   - deploy
 
-deploy:
+pages:
   stage: deploy
   script:
     - echo "Nothing do"

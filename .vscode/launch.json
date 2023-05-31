@@ -1,0 +1,79 @@
+{
+    // Use IntelliSense to learn about possible attributes.
+    // Hover to view descriptions of existing attributes.
+    // For more information, visit: https://go.microsoft.com/fwlink/?linkid=830387
+    "version": "0.2.0",
+    "rust.customTestConfigurations": [
+        {
+            "title": "nocapture",
+            "args": [
+                "--",
+                "--nocapture"
+            ]
+        }
+    ],
+    "configurations": [
+        {
+            "type": "lldb",
+            "request": "launch",
+            "name": "Run Debug",
+            "cargo": {
+                "args": [
+                    "build"
+                ]
+            },
+            "args": [
+                "-o",
+                "public/index.html",
+                "-p",
+                "/mnt/zuru/home_automation/results/"
+            ],
+            "cwd": "${workspaceFolder}",
+        },
+        {
+            "type": "lldb",
+            "request": "launch",
+            "name": "Run Release",
+            "cargo": {
+                "args": [
+                    "build",
+                    "--release"
+                ]
+            },
+            "args": [
+                "-o",
+                "public/index.html",
+                "-p",
+                "/mnt/zuru/home_automation/results/"
+            ],
+            "cwd": "${workspaceFolder}",
+        },
+        {
+            "type": "lldb",
+            "request": "launch",
+            "name": "Build Debug",
+            "cargo": {
+                "args": [
+                    "build"
+                ]
+            },
+            "args": [
+            ],
+            "cwd": "${workspaceFolder}",
+        },
+        {
+            "type": "lldb",
+            "request": "launch",
+            "name": "Build Release",
+            "cargo": {
+                "args": [
+                    "build",
+                    "--release"
+                ]
+            },
+            "args": [
+            ],
+            "cwd": "${workspaceFolder}",
+        }
+    ]
+}

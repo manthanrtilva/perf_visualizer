@@ -14,17 +14,8 @@ struct TimeStamps {
 #[derive(Debug, Serialize, Deserialize)]
 struct TestResult {
     timestamps: Vec<TimeStamps>,
-    // payloadlen: u32,
     timedout: bool,
     not_recieved: u32,
-}
-#[derive(Debug, Serialize, Deserialize)]
-struct ComputedResult {
-    avg_rtt: f64,
-    avg_real_rtt: f64,
-    avg_sent_diff: f64,
-    qos: u32,
-    name: String,
 }
 #[derive(Debug, Serialize, Deserialize)]
 struct TestData {
@@ -39,7 +30,7 @@ struct TestData {
     avg_sent_rec_diff: f64,
 }
 
-pub fn process_test_results(path: String, r_builder: &mut ReportBuilder) {
+pub fn process_test_results(path: String, r_builder: &mut dyn ReportBuilder) {
     let re = Regex::new(r"(\d+)-([a-z0-9]{8})\.json$").unwrap();
     for path in fs::read_dir(path.clone())
         .unwrap()
@@ -68,49 +59,25 @@ pub fn process_test_results(path: String, r_builder: &mut ReportBuilder) {
         .collect::<Vec<_>>()
         .iter()
         .rev()
-        .take(30)
+        .take(5)
         .rev()
     {
         let commit_hash = re.captures(path).unwrap()[2].to_string();
         let data = fs::read_to_string(path).expect("Unable to read file");
         let test_results: Vec<TestData> = serde_json::from_str(&data).expect("Unable to parse");
-        // let mut computed_result: Vec<ComputedResult> = vec![];
         println!("{}", commit_hash);
         for test_r in test_results {
             let qos = test_r.qos;
-            let name = test_r.name.clone() + " qos " + &qos.to_string();
-/*
-            let mut avg_rtt: f64 = 0.0;
-            let mut avg_real_rtt: f64 = 0.0;
-            let mut avg_sent_diff: f64 = 0.0;
-            for tstamp in test_r.result.timestamps {
-                avg_rtt += (tstamp.recv_time - tstamp.sent_time) as f64;
-                avg_real_rtt += (tstamp.recv_time - tstamp.pub_time) as f64;
-                avg_sent_diff += (tstamp.pub_time - tstamp.sent_time) as f64;
-            }
-            avg_rtt /= f64::from(test_r.count - test_r.result.no_rx);
-            avg_real_rtt /= f64::from(test_r.count - test_r.result.no_rx);
-            avg_sent_diff /= f64::from(test_r.count - test_r.result.no_rx);
-            let comp = ComputedResult {
-                avg_rtt,
-                avg_real_rtt,
-                avg_sent_diff,
-                qos,
-                name: name.clone(),
-            };
-    avg_pub_rec_diff: f64,
-    avg_sent_pub_diff: f64,
-    avg_sent_rec_diff: f64,
-*/            
-            // computed_result.push(comp);
-            r_builder.add_point(
-                name.clone(),
-                commit_hash.clone(),
-                test_r.avg_sent_rec_diff,
-                test_r.avg_pub_rec_diff,
-                test_r.avg_sent_pub_diff,
-                qos,
-            )
+            let graph = r_builder.get_graph(test_r.name.clone(),qos);
+            graph.add_point(&String::from("avg_sent_rec_diff"), &commit_hash, test_r.avg_sent_rec_diff);
+            graph.add_point(&String::from("avg_pub_rec_diff"), &commit_hash, test_r.avg_pub_rec_diff);
+            graph.add_point(&String::from("avg_sent_pub_diff"), &commit_hash, test_r.avg_sent_pub_diff);
+            let graph = r_builder.get_graph(test_r.name+" "+&commit_hash,qos);
+            test_r.result.timestamps.into_iter().enumerate().for_each(|(index,t)|{
+                graph.add_point(&String::from("sent_rec_diff"), &index.to_string(), t.recv_time-t.sent_time);                
+                graph.add_point(&String::from("sent_pub_diff"), &index.to_string(), t.recv_time-t.pub_time);                
+                graph.add_point(&String::from("pub_sent_diff"), &index.to_string(), t.pub_time-t.sent_time);                
+            });
         }
     }
 }

@@ -56,41 +56,24 @@
         return color;
     }
     var graphs = {}
-    // graphs[] = {
-    //     "lables": [],
-    //     "avg_rtt": [],
-    //     "avg_real_rtt": [],
-    //     "avg_sent_diff": [],
-    // }
     </script>
     <script id="exec1">
     for (const key in graphs) {
+        var datasets = [];
+        for (const index in graphs[key]["lines"]) {
+            datasets.push({
+                label: graphs[key]["lines"][index]['label'],
+                data: graphs[key]["lines"][index]['data'],
+                borderColor: getRandomColor(),
+                lineTension: 0,
+                fill: false,
+            })
+        }
         new Chart(document.getElementById(key).getContext('2d'), {
             type: 'line',
             data: {
                 labels: graphs[key]["lables"],
-                datasets: [{
-                        label: 'avg_rtt',
-                        data: graphs[key]["avg_rtt"],
-                        borderColor: getRandomColor(),
-                        lineTension: 0,
-                        fill: false,
-                    },
-                    {
-                        label: 'avg_real_rtt',
-                        data: graphs[key]["avg_real_rtt"],
-                        borderColor: getRandomColor(),
-                        lineTension: 0,
-                        fill: false,
-                    },
-                    {
-                        label: 'avg_sent_diff',
-                        data: graphs[key]["avg_sent_diff"],
-                        borderColor: getRandomColor(),
-                        lineTension: 0,
-                        fill: false,
-                    }
-                ]
+                datasets: datasets
             },
             options: {
                 responsive: true,

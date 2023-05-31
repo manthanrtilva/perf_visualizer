@@ -1,106 +1,66 @@
-use html_editor::operation::*;
-use html_editor::{parse, Node};
-use std::collections::BTreeMap;
-use std::fs::File;
-use std::io::prelude::*;
-use std::io::BufReader;
-use std::io::Write;
 
-#[derive(Debug)]
-struct Graph {
-    x_values: Vec<String>,
-    avg_rtt: Vec<f64>,
-    avg_real_rtt: Vec<f64>,
-    avg_sent_diff: Vec<f64>,
-    qos: u32,
+
+pub struct Line {
+    pub name: String,
+    pub values: Vec<f64>,
+}
+impl Line {
+    pub fn add_point_at(&mut self, index: usize, value: f64) {
+        self.values.insert(index, value);
+    }
+    pub fn append_point(&mut self, value: f64) {
+        self.values.push(value);
+    }
+}
+pub struct Graph {
+    pub name: String,
+    pub x_values: Vec<String>,
+    pub y_values: Vec<Line>,
+    pub qos: u32,
 }
 impl Graph {
-    pub fn add_point(
-        &mut self,
-        x_label: String,
-        avg_rtt: f64,
-        avg_real_rtt: f64,
-        avg_sent_diff: f64,
-    ) {
-        self.x_values.push(x_label);
-        self.avg_rtt.push(avg_rtt);
-        self.avg_real_rtt.push(avg_real_rtt);
-        self.avg_sent_diff.push(avg_sent_diff);
-    }
-}
-#[derive(Debug)]
-pub struct ReportBuilder {
-    graphs: BTreeMap<String, Graph>,
-}
-
-impl ReportBuilder {
-    pub fn generate(&self, output: &String) {
-        let file = File::open("template/report1.html").unwrap();
-        let mut buf_reader = BufReader::new(file);
-        let mut html = String::new();
-        buf_reader.read_to_string(&mut html).unwrap();
-        let mut dom = parse(html.as_str()).unwrap();
-        for (name, graph) in &self.graphs {
-            let h1: Node = Node::new_element("h1", vec![], vec![Node::Text(name.to_string())]);
-            let id = name.replace(" ", "_");
-            let canvas: Node = Node::new_element("canvas", vec![("id", id.as_str())], vec![]);
-            let script = format!(r#"    graphs['{}'] = {{
-        "lables": {:?},
-        "avg_rtt": {:?},
-        "avg_real_rtt": {:?},
-        "avg_sent_diff": {:?},
-    }}
-"#,id, graph.x_values, graph.avg_rtt, graph.avg_real_rtt, graph.avg_sent_diff);
-            let div: Node = Node::new_element("div", vec![], vec![h1, canvas]);
-            match graph.qos {
-                0 => {
-                    dom.insert_to(&Selector::from("#qos_0_canvas"), div);
-                }
-                1 => {
-                    dom.insert_to(&Selector::from("#qos_1_canvas"), div);
-                }
-                2 => {
-                    dom.insert_to(&Selector::from("#qos_2_canvas"), div);
-                }
-                _ => {
-                }
+    pub fn add_point(&mut self, line_name: &String, x_label: &String, y_label: f64) {
+        let found = self
+            .x_values
+            .iter()
+            .enumerate()
+            .find(|(_, name)| *name == x_label);
+        if let Some((found_index, _)) = found {
+            let line = self
+                .y_values
+                .iter_mut()
+                .find(|line| &line.name == line_name);
+            if let Some(line) = line {
+                line.add_point_at(found_index, y_label)
+            } else {
+                let mut line = Line {
+                    name: line_name.to_string(),
+                    values: Vec::new(),
+                };
+                line.add_point_at(found_index, y_label);
+                self.y_values.push(line);
             }
-            dom.insert_to(&Selector::from("#exec0"), Node::Text(script));
+        } else {
+            self.x_values.push(x_label.to_string());
+            let line = self
+                .y_values
+                .iter_mut()
+                .find(|line| &line.name == line_name);
+            if let Some(line) = line {
+                line.append_point(y_label)
+            } else {
+                let mut line = Line {
+                    name: line_name.to_string(),
+                    values: Vec::new(),
+                };
+                line.append_point(y_label);
+                self.y_values.push(line);
+            }
         }
-        let html = dom.trim().html();
-        let mut output = File::create(output).unwrap();
-        let _ = write!(output, "{}", html);
     }
-    pub fn add_point(
-        &mut self,
-        name: String,
-        x_label: String,
-        avg_rtt: f64,
-        avg_real_rtt: f64,
-        avg_sent_diff: f64,
-        qos: u32,
-    ) {
-        let graph = self.get_graph(&name, qos);
-        graph.add_point(x_label, avg_rtt, avg_real_rtt, avg_sent_diff)
-    }
-    fn get_graph(&mut self, name: &String, qos: u32) -> &mut Graph {
-        if !self.graphs.contains_key(name) {
-            self.graphs.insert(
-                name.to_string(),
-                Graph {
-                    x_values: Vec::new(),
-                    avg_rtt: Vec::new(),
-                    avg_real_rtt: Vec::new(),
-                    avg_sent_diff: Vec::new(),
-                    qos,
-                },
-            );
-        }
-        self.graphs.get_mut(name).unwrap()
-    }
+    // }
 }
-pub fn build() -> ReportBuilder {
-    ReportBuilder {
-        graphs: BTreeMap::new(),
-    }
+pub trait ReportBuilder {
+    fn generate(&mut self, output: &String);
+    fn get_graph(&mut self, name: String, qos: u32) -> &mut Graph;
 }

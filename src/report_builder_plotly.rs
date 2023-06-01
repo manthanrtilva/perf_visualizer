@@ -143,7 +143,7 @@ impl ReportBuilder for PlotlyReportBuilder{
                         str.push_str(&format!("{{\"label\":'{}',\"data\":{:?}}},", name, values));
                         str
                     });
-            let script = format!(r#"drawPlotly({{"id":{:?},"title":{:?},"lables": {:?},"lines":[{}]}});"#,id, name,x_values, lines_str).replace(" ", "");
+            let script = format!(r#"drawPlotly({{"id":{:?},"title":{:?},"labels": {:?},"lines":[{}]}});"#,id, name,x_values, lines_str).replace(" ", "");
             match qos {
                 0 => {
                     dom.insert_to(&Selector::from("#qos_0_canvas"), div);

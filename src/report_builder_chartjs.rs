@@ -121,7 +121,7 @@ fn get_template() -> String {
     }
 }
 impl ReportBuilder for ChartJSReportBuilder{
-    fn generate(&mut self, output: &String) {
+    fn generate(&mut self, output: &str) {
         let html = get_template();
         let mut dom: Vec<Node> = parse(html.as_str()).unwrap();
         let mut graphs: BTreeMap<String, Graph> = BTreeMap::new();
@@ -132,10 +132,11 @@ impl ReportBuilder for ChartJSReportBuilder{
                 x_values,
                 y_values,
                 qos,
+                data_len: _,
             } = graph;
             println!("-{}-", name);
             let h1: Node = Node::new_element("h1", vec![], vec![Node::Text(name.to_string())]);
-            let id = id.replace(" ", "_");
+            let id = id.replace(' ', "_");
             let canvas: Node = Node::new_element("canvas", vec![("id", id.as_str())], vec![]);
             let lines_str =
                 y_values
@@ -144,7 +145,7 @@ impl ReportBuilder for ChartJSReportBuilder{
                         str.push_str(&format!("{{\"label\":'{}',\"data\":{:?}}},", name, values));
                         str
                     });
-            let script = format!(r#"graphs['{}']={{"name":{:?},"lables": {:?},"lines":[{}]}};"#,id, name, x_values, lines_str).replace(" ", "");
+            let script = format!(r#"graphs['{}']={{"name":{:?},"lables": {:?},"lines":[{}]}};"#,id, name, x_values, lines_str).replace(' ', "");
             let div: Node = Node::new_element("div", vec![], vec![h1, canvas]);
             match qos {
                 0 => {
@@ -164,14 +165,15 @@ impl ReportBuilder for ChartJSReportBuilder{
         let mut output = File::create(output).unwrap();
         let _ = write!(output, "{}", html);
     }
-    fn get_graph(&mut self, name: String, qos: u32) -> &mut Graph {
+    fn get_graph(&mut self, name: String, qos: u32,data_len:u32 ) -> &mut Graph {
         let tname = name.to_string()+" qos "+&qos.to_string();
         if !self.graphs.contains_key(&tname) {
-            self.graphs.insert(tname.to_string(),Graph { name, x_values: Vec::new(), y_values: Vec::new(), qos: qos });
+            self.graphs.insert(tname.to_string(),Graph { name, x_values: Vec::new(), y_values: Vec::new(), qos ,data_len});
         }
         self.graphs.get_mut(&tname).unwrap()
     }
 }
+#[allow(dead_code)]
 pub fn build() -> impl ReportBuilder {
     ChartJSReportBuilder { graphs: BTreeMap::new() }
 }
@@ -184,7 +186,7 @@ mod tests {
     fn generate_graph() {
         let mut r_builder = build();
         println!("hello");
-        let graph1 = r_builder.get_graph(String::from("data_test"), 0);
+        let graph1 = r_builder.get_graph(String::from("data_test"), 0,32);
         graph1.add_point(&String::from("l1"), &String::from("a"), 10.0);
         graph1.add_point(&String::from("l1"), &String::from("b"), 20.0);
         graph1.add_point(&String::from("l1"), &String::from("c"), 10.0);
@@ -192,7 +194,7 @@ mod tests {
         graph1.add_point(&String::from("l2"), &String::from("b"), 30.0);
         graph1.add_point(&String::from("l2"), &String::from("c"), 20.0);
 
-        let graph2 = r_builder.get_graph(String::from("data_test2"), 0);
+        let graph2 = r_builder.get_graph(String::from("data_test2"), 0,32);
         graph2.add_point(&String::from("l1"), &String::from("a"), 10.0);
         graph2.add_point(&String::from("l1"), &String::from("b"), 20.0);
         graph2.add_point(&String::from("l1"), &String::from("c"), 10.0);
@@ -200,7 +202,7 @@ mod tests {
         graph2.add_point(&String::from("l2"), &String::from("b"), 30.0);
         graph2.add_point(&String::from("l2"), &String::from("c"), 20.0);
 
-        let graph1 = r_builder.get_graph(String::from("data_test"), 1);
+        let graph1 = r_builder.get_graph(String::from("data_test"), 1,32);
         graph1.add_point(&String::from("l1"), &String::from("a"), 10.0);
         graph1.add_point(&String::from("l1"), &String::from("b"), 20.0);
         graph1.add_point(&String::from("l1"), &String::from("c"), 10.0);
@@ -208,7 +210,7 @@ mod tests {
         graph1.add_point(&String::from("l2"), &String::from("b"), 30.0);
         graph1.add_point(&String::from("l2"), &String::from("c"), 20.0);
 
-        let graph2 = r_builder.get_graph(String::from("data_test2"), 2);
+        let graph2 = r_builder.get_graph(String::from("data_test2"), 2,32);
         graph2.add_point(&String::from("l1"), &String::from("a"), 10.0);
         graph2.add_point(&String::from("l1"), &String::from("b"), 20.0);
         graph2.add_point(&String::from("l1"), &String::from("c"), 10.0);
@@ -216,6 +218,6 @@ mod tests {
         graph2.add_point(&String::from("l2"), &String::from("b"), 30.0);
         graph2.add_point(&String::from("l2"), &String::from("c"), 20.0);
 
-        r_builder.generate(&String::from("a.html"));
+        r_builder.generate("public/a.html");
     }
 }

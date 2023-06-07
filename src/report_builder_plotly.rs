@@ -1,20 +1,21 @@
+use crate::report_builder::Graph;
+use crate::report_builder::Line;
+use crate::report_builder::ReportBuilder;
 use html_editor::operation::*;
 use html_editor::{parse, Node};
+use itertools::Itertools;
+use multimap::MultiMap;
 use std::collections::BTreeMap;
 use std::fs::File;
 use std::io::prelude::*;
 use std::io::BufReader;
-use std::io::Write;
-use crate::report_builder::ReportBuilder;
-use crate::report_builder::Graph;
-use crate::report_builder::Line;
 
 pub struct PlotlyReportBuilder {
     graphs: BTreeMap<String, Graph>,
 }
 
 fn get_template() -> String {
-    if true {
+    if false {
         let file = File::open("template/report_plotly.html").unwrap();
         let mut buf_reader = BufReader::new(file);
         let mut html = String::new();
@@ -29,90 +30,86 @@ fn get_template() -> String {
                 <meta charset="utf-8">
                 <meta name="viewport" content="width=device-width, initial-scale=1">
                 <title>Performance Report</title>
-                <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-EVSTQN3/azprG1Anm3QDgpJLIm9Nao0Yz1ztcQTwFspd3yD65VohhpuuCOmLASjC" crossorigin="anonymous">
+                <link href="bootstrap.min.css" rel="stylesheet">
             </head>
             
             <body>
                 <div class="accordion" id="reportMain">
                     <div class="accordion-item">
                         <h2 class="accordion-header" id="qos_0">
-                            <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#collapseOne" aria-expanded="true" aria-controls="collapseOne">
+                            <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#collapseOne"
+                                aria-expanded="true" aria-controls="collapseOne">
                                 QoS 0 Test Result
                             </button>
                         </h2>
-                        <div id="collapseOne" class="accordion-collapse collapse show" aria-labelledby="qos_0" data-bs-parent="#reportMain">
+                        <div id="collapseOne" class="accordion-collapse collapse show" aria-labelledby="qos_0"
+                            data-bs-parent="#reportMain">
                             <div class="accordion-body" id="qos_0_canvas">
                             </div>
                         </div>
                     </div>
                     <div class="accordion-item">
                         <h2 class="accordion-header" id="qos_1">
-                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseTwo" aria-expanded="false" aria-controls="collapseTwo">
+                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse"
+                                data-bs-target="#collapseTwo" aria-expanded="false" aria-controls="collapseTwo">
                                 QoS 1 Test Result
                             </button>
                         </h2>
-                        <div id="collapseTwo" class="accordion-collapse collapse" aria-labelledby="qos_1" data-bs-parent="#reportMain">
+                        <div id="collapseTwo" class="accordion-collapse collapse" aria-labelledby="qos_1"
+                            data-bs-parent="#reportMain">
                             <div class="accordion-body" id="qos_1_canvas">
                             </div>
                         </div>
                     </div>
                     <div class="accordion-item">
                         <h2 class="accordion-header" id="qos_2">
-                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseThree" aria-expanded="false" aria-controls="collapseThree">
+                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse"
+                                data-bs-target="#collapseThree" aria-expanded="false" aria-controls="collapseThree">
                                 QoS 2 Test Result
                             </button>
                         </h2>
-                        <div id="collapseThree" class="accordion-collapse collapse" aria-labelledby="qos_2" data-bs-parent="#reportMain">
+                        <div id="collapseThree" class="accordion-collapse collapse" aria-labelledby="qos_2"
+                            data-bs-parent="#reportMain">
                             <div class="accordion-body" id="qos_2_canvas">
                             </div>
                         </div>
                     </div>
                 </div>
-                <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/js/bootstrap.bundle.min.js" integrity="sha384-MrcW6ZMFYlzcLA8Nl+NtUVF0sA7MsXsP1UyJoMp4YLEuNSfAP+JcXn/tWtIaxVXM" crossorigin="anonymous"></script>
-                <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/2.7.2/Chart.js"></script>
+                <script src="bootstrap.bundle.min.js"></script>
+                <script src="plotly-latest.min.js"></script>
                 <script id="exec0">
-                function getRandomColor() { //generates random colour
-                    var letters = '0123456789ABCDEF'.split('');
-                    var color = '#';
-                    for (var x = 0; x < 6; x++) {
-                        color += letters[Math.floor(Math.random() * 16)];
+                    // Draws a Plotly chart with the given object. The object must have the following properties:
+                    // - id: a string representing the id of the HTML element where the chart will be rendered.
+                    // - title: a string representing the chart title.
+                    // - labels: an array of strings representing the x-axis labels.
+                    // - lines: an array of objects with the following properties:
+                    //   - data: an array of numbers representing the y-axis data.
+                    //   - label: a string representing the line label.
+                    // This function does not return anything.
+                    function drawPlotly(obj) {
+                        var data = [];
+                        var layout = {
+                            autosize:true,
+                            title:obj['title'],
+                            autoscale:true,
+                            yaxis: {
+                                title: {
+                                    text:"duration in uSec"
+                                }
+                            }                
+                        }
+                        for(const index in obj['lines']) {
+                            data.push({
+                                x: obj['labels'],
+                                y: obj['lines'][index]['data'],
+                                type: 'scatter',
+                                name: obj['lines'][index]['label']
+                            })
+                        }            
+                        Plotly.newPlot(obj['id'], data, layout);            
                     }
-                    return color;
-                }
-                var graphs = {}
                 </script>
                 <script id="exec1">
-                for (const key in graphs) {
-                    var datasets = [];
-                    for (const index in graphs[key]["lines"]) {
-                        datasets.push({
-                            label: graphs[key]["lines"][index]['label'],
-                            data: graphs[key]["lines"][index]['data'],
-                            borderColor: getRandomColor(),
-                            lineTension: 0,
-                            fill: false,
-                        })
-                    }
-                    new Chart(document.getElementById(key).getContext('2d'), {
-                        type: 'line',
-                        data: {
-                            labels: graphs[key]["lables"],
-                            datasets: datasets
-                        },
-                        options: {
-                            responsive: true,
-                            plugins: {
-                                legend: {
-                                    position: 'top',
-                                },
-                                title: {
-                                    display: true,
-                                    text: 'Chart.js Line Chart'
-                                }
-                            }
-                        },
-                    });
-                }
                 </script>
             </body>
             
@@ -120,21 +117,25 @@ fn get_template() -> String {
         )
     }
 }
-impl ReportBuilder for PlotlyReportBuilder{
-    fn generate(&mut self, output: &String) {
+impl ReportBuilder for PlotlyReportBuilder {
+    fn generate(&mut self, output: &str) {
         let html = get_template();
         let mut dom: Vec<Node> = parse(html.as_str()).unwrap();
         let mut graphs: BTreeMap<String, Graph> = BTreeMap::new();
         std::mem::swap(&mut self.graphs, &mut graphs);
+        let mut qos_0_div: MultiMap<u32, Node> = MultiMap::new();
+        let mut qos_1_div: MultiMap<u32, Node> = MultiMap::new();
+        let mut qos_2_div: MultiMap<u32, Node> = MultiMap::new();
         for (id, graph) in graphs {
             let Graph {
                 name,
                 x_values,
                 y_values,
                 qos,
+                data_len,
             } = graph;
-            println!("-{}-", name);
-            let id = id.replace(" ", "_");
+            println!("-{}-{}-", name, id);
+            let id = id.replace(' ', "_");
             let div: Node = Node::new_element("div", vec![("id", id.as_str())], vec![]);
             let lines_str =
                 y_values
@@ -143,35 +144,66 @@ impl ReportBuilder for PlotlyReportBuilder{
                         str.push_str(&format!("{{\"label\":'{}',\"data\":{:?}}},", name, values));
                         str
                     });
-            let script = format!(r#"drawPlotly({{"id":{:?},"title":{:?},"labels": {:?},"lines":[{}]}});"#,id, name,x_values, lines_str).replace(" ", "");
+            let script = format!(
+                r#"drawPlotly({{"id":{:?},"title":{:?},"labels": {:?},"lines":[{}]}});"#,
+                id, name, x_values, lines_str
+            )
+            .replace(' ', "");
             match qos {
                 0 => {
-                    dom.insert_to(&Selector::from("#qos_0_canvas"), div);
+                    qos_0_div.insert(data_len, div);
                 }
                 1 => {
-                    dom.insert_to(&Selector::from("#qos_1_canvas"), div);
+                    qos_1_div.insert(data_len, div);
                 }
                 2 => {
-                    dom.insert_to(&Selector::from("#qos_2_canvas"), div);
+                    qos_2_div.insert(data_len, div);
                 }
                 _ => {}
             }
             dom.insert_to(&Selector::from("#exec0"), Node::Text(script));
         }
-        let html = dom.trim().html();
-        let mut output = File::create(output).unwrap();
-        let _ = write!(output, "{}", html);
-    }
-    fn get_graph(&mut self, name: String, qos: u32) -> &mut Graph {
-        let tname = name.to_string()+" qos "+&qos.to_string();
-        if !self.graphs.contains_key(&tname) {
-            self.graphs.insert(tname.to_string(),Graph { name, x_values: Vec::new(), y_values: Vec::new(), qos });
+        #[allow(clippy::map_clone)]
+        for key in qos_0_div.keys().sorted().map(|it| *it).collect_vec() {
+            for div in qos_0_div.remove(&key).unwrap() {
+                dom.insert_to(&Selector::from("#qos_0_canvas"), div);
+            }
         }
-        self.graphs.get_mut(&tname).unwrap()
+        #[allow(clippy::map_clone)]
+        for key in qos_1_div.keys().sorted().map(|it| *it).collect_vec() {
+            for div in qos_1_div.remove(&key).unwrap() {
+                dom.insert_to(&Selector::from("#qos_1_canvas"), div);
+            }
+        }
+        #[allow(clippy::map_clone)]
+        for key in qos_2_div.keys().sorted().map(|it| *it).collect_vec() {
+            for div in qos_2_div.remove(&key).unwrap() {
+                dom.insert_to(&Selector::from("#qos_2_canvas"), div);
+            }
+        }
+        self.write_to_file(output, &dom.trim().html());
+    }
+    fn get_graph(&mut self, name: String, qos: u32, data_len: u32) -> &mut Graph {
+        let name = name + " qos " + &qos.to_string();
+        if !self.graphs.contains_key(&name) {
+            self.graphs.insert(
+                name.to_string(),
+                Graph {
+                    name: name.to_string(),
+                    x_values: Vec::new(),
+                    y_values: Vec::new(),
+                    qos,
+                    data_len,
+                },
+            );
+        }
+        self.graphs.get_mut(&name).unwrap()
     }
 }
 pub fn build() -> impl ReportBuilder {
-    PlotlyReportBuilder { graphs: BTreeMap::new() }
+    PlotlyReportBuilder {
+        graphs: BTreeMap::new(),
+    }
 }
 
 #[cfg(test)]
@@ -182,7 +214,7 @@ mod tests {
     fn generate_graph() {
         let mut r_builder = build();
         println!("hello");
-        let graph1 = r_builder.get_graph(String::from("data_test"), 0);
+        let graph1 = r_builder.get_graph(String::from("data_test"), 0, 32);
         graph1.add_point(&String::from("l1"), &String::from("a"), 10.0);
         graph1.add_point(&String::from("l1"), &String::from("b"), 20.0);
         graph1.add_point(&String::from("l1"), &String::from("c"), 10.0);
@@ -190,15 +222,15 @@ mod tests {
         graph1.add_point(&String::from("l2"), &String::from("b"), 30.0);
         graph1.add_point(&String::from("l2"), &String::from("c"), 20.0);
 
-        let graph2 = r_builder.get_graph(String::from("data_test2"), 0);
-        graph2.add_point(&String::from("l1"), &String::from("a"), 10.0);
-        graph2.add_point(&String::from("l1"), &String::from("b"), 20.0);
-        graph2.add_point(&String::from("l1"), &String::from("c"), 10.0);
-        graph2.add_point(&String::from("l2"), &String::from("a"), 20.0);
-        graph2.add_point(&String::from("l2"), &String::from("b"), 30.0);
-        graph2.add_point(&String::from("l2"), &String::from("c"), 20.0);
+        // let graph2 = r_builder.get_graph(String::from("data_test2"), 0,32);
+        // graph2.add_point(&String::from("l1"), &String::from("a"), 10.0);
+        // graph2.add_point(&String::from("l1"), &String::from("b"), 20.0);
+        // graph2.add_point(&String::from("l1"), &String::from("c"), 10.0);
+        // graph2.add_point(&String::from("l2"), &String::from("a"), 20.0);
+        // graph2.add_point(&String::from("l2"), &String::from("b"), 30.0);
+        // graph2.add_point(&String::from("l2"), &String::from("c"), 20.0);
 
-        let graph1 = r_builder.get_graph(String::from("data_test"), 1);
+        let graph1 = r_builder.get_graph(String::from("data_test1"), 1, 32);
         graph1.add_point(&String::from("l1"), &String::from("a"), 10.0);
         graph1.add_point(&String::from("l1"), &String::from("b"), 20.0);
         graph1.add_point(&String::from("l1"), &String::from("c"), 10.0);
@@ -206,14 +238,14 @@ mod tests {
         graph1.add_point(&String::from("l2"), &String::from("b"), 30.0);
         graph1.add_point(&String::from("l2"), &String::from("c"), 20.0);
 
-        let graph2 = r_builder.get_graph(String::from("data_test2"), 2);
-        graph2.add_point(&String::from("l1"), &String::from("a"), 10.0);
-        graph2.add_point(&String::from("l1"), &String::from("b"), 20.0);
-        graph2.add_point(&String::from("l1"), &String::from("c"), 10.0);
-        graph2.add_point(&String::from("l2"), &String::from("a"), 20.0);
-        graph2.add_point(&String::from("l2"), &String::from("b"), 30.0);
-        graph2.add_point(&String::from("l2"), &String::from("c"), 20.0);
+        // let graph2 = r_builder.get_graph(String::from("data_test2"), 2,32);
+        // graph2.add_point(&String::from("l1"), &String::from("a"), 10.0);
+        // graph2.add_point(&String::from("l1"), &String::from("b"), 20.0);
+        // graph2.add_point(&String::from("l1"), &String::from("c"), 10.0);
+        // graph2.add_point(&String::from("l2"), &String::from("a"), 20.0);
+        // graph2.add_point(&String::from("l2"), &String::from("b"), 30.0);
+        // graph2.add_point(&String::from("l2"), &String::from("c"), 20.0);
 
-        r_builder.generate(&String::from("public/a.html"));
+        r_builder.generate("public/a.html");
     }
 }

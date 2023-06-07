@@ -1,4 +1,5 @@
-
+use std::fs::File;
+use std::io::Write;
 
 pub struct Line {
     pub name: String,
@@ -17,6 +18,7 @@ pub struct Graph {
     pub x_values: Vec<String>,
     pub y_values: Vec<Line>,
     pub qos: u32,
+    pub data_len: u32,
 }
 impl Graph {
     pub fn add_point(&mut self, line_name: &String, x_label: &String, y_label: f64) {
@@ -61,6 +63,11 @@ impl Graph {
     // }
 }
 pub trait ReportBuilder {
-    fn generate(&mut self, output: &String);
-    fn get_graph(&mut self, name: String, qos: u32) -> &mut Graph;
+    fn generate(&mut self,path:&str);
+    fn get_graph(&mut self, name: String, qos: u32, data_len:u32) -> &mut Graph;
+    fn write_to_file(&self, path: &str, data: &String) {
+        // let html = dom.trim().html();
+        let mut output = File::create(path).unwrap_or_else(|err| panic!("Unable to create file : {} {:?}",path,err));
+        let _ = write!(output, "{}", data);
+    }
 }

@@ -1,4 +1,18 @@
 {
     "editor.wordWrap": "on",
-    "rust-analyzer.check.command": "clippy"
+    "rust-analyzer.check.command": "clippy",
+    "cSpell.words": [
+        "autoscale",
+        "chartjs",
+        "clippy",
+        "cpptools",
+        "labelledby",
+        "plotly",
+        "rustc",
+        "rustfmt",
+        "rustup",
+        "stylesheet",
+        "vadimcn",
+        "yaxis"
+    ]
 }

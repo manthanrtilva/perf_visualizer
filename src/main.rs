@@ -13,15 +13,20 @@ struct Args {
     #[arg(short)]
     output: String,
 
-    /// Path to test result jason
+    /// Path to test result json
     #[arg(short)]
     path: String,
+
+    /// Path to test result json
+    #[arg(short)]
+    #[clap(default_value_t=1)]
+    count: usize,
 }
 
 fn main() {
     let args = Args::parse();
     // let mut r_builder = report_builder_chartjs::build();
     let mut r_builder = report_builder_plotly::build();
-    result_processor::process_test_results(args.path, &mut r_builder);
+    result_processor::process_test_results(&args.path, args.count, &mut r_builder);
     r_builder.generate(&args.output);
 }
